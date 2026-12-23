@@ -18,3 +18,9 @@
 ## 관계
 - 기존 `https://lecture.archives.ai.kr/`(강연 허브, `changgi/archive-ai-conf`)는 그대로 유지한다.
 - 문의 링크는 `changgi.archives.ai.kr` 포트폴리오 의뢰 폼으로 연결된다.
+
+## 배포 확인 기록
+- 2026-12-24 KST: 저장소 생성 → `main` 푸시 → GitHub Pages(`main` / root) 빌드 완료
+- Cloudflare DNS: `harness.archives.ai.kr CNAME changgi.github.io` (DNS only, Auto TTL) 추가 — 기존 47개 레코드 변경 없음
+- GitHub Pages 커스텀 도메인 `harness.archives.ai.kr` 검증 성공 → HTTPS 인증서 발급(approved) → `Enforce HTTPS` 켬
+- 확인: `https://harness.archives.ai.kr/` HTTP/2 200, `http://` → 301 https, `index.html` 원본과 바이트 일치(35,403 B), `assets/profile-bw-square.webp` 200 (image/webp, 57,882 B, 1000×1000)
