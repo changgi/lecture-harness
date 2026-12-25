@@ -1,0 +1,62 @@
+{
+  "schema": "verify-recipe.v1",
+  "project": "lecture-harness",
+  "stack": "static",
+  "build": [
+    "python3 -c \"from pathlib import Path; t=Path('index.html').read_text(encoding='utf-8'); assert t.lstrip().startswith('<!doctype html>') and '</html>' in t, 'index.html 구조 오류'; assert Path('assets/profile-bw-square.webp').stat().st_size > 0; print('static ok', len(t.encode()), 'bytes')\""
+  ],
+  "launch": {
+    "command": "python3 -m http.server 8080 --bind 127.0.0.1 --directory .",
+    "port": 8080,
+    "health_url": "http://127.0.0.1:8080/index.html",
+    "ready_timeout_s": 30
+  },
+  "checks": [
+    {
+      "name": "index-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8080/index.html",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "root-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8080/",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "asset-webp-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code} %{size_download}\" http://127.0.0.1:8080/assets/profile-bw-square.webp",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200 57882"
+      }
+    },
+    {
+      "name": "title-and-sections",
+      "command": "python3 -c \"import urllib.request; t=urllib.request.urlopen('http://127.0.0.1:8080/index.html').read().decode('utf-8'); assert '하네스로 시작하는 실무 AI' in t; ids=['top','curriculum','who','track','speaker','faq','contact']; missing=[i for i in ids if ('id=\\\"'+i+'\\\"') not in t]; assert not missing, missing; print('sections', len(ids))\"",
+      "expect": {
+        "exit_code": 0,
+        "contains": "sections 7"
+      }
+    },
+    {
+      "name": "no-external-requests",
+      "command": "python3 -c \"import re,urllib.request; t=urllib.request.urlopen('http://127.0.0.1:8080/index.html').read().decode('utf-8'); hits=re.findall(r'<(?:script|img|iframe|link)[^>]+(?:src|href)=\\\"https?://[^\\\"]+', t); hits+=re.findall(r'@import[^;]*https?://', t); hits+=re.findall(r'url\\\\(https?://[^)]+\\\\)', t); assert not hits, hits; print('external requests 0')\"",
+      "expect": {
+        "exit_code": 0,
+        "contains": "external requests 0"
+      }
+    }
+  ],
+  "budgets": {
+    "ready_ms": 1500,
+    "ci_p90_minutes": 5
+  },
+  "timeout_s": 300,
+  "skip_policy": "fail"
+}
